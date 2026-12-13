@@ -1,0 +1,1 @@
+"""SafeAI Assignment HTTP service."""
