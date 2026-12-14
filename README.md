@@ -112,7 +112,7 @@ Response:
 Clone the repository:
 
 ```powershell
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/RushiD369/SafeAI-Assignment.git
 cd SafeAI-Assignment
 ```
 
@@ -279,3 +279,4 @@ The test run reported one `StarletteDeprecationWarning` concerning the use of HT
 **Author:** Rushikesh Deore
 
 **Project:** SafeAI DevOps Assignment
+
