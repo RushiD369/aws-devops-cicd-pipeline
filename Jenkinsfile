@@ -13,6 +13,9 @@ pipeline {
 
     environment {
         DOCKER = 'C:\\Users\\hp\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+		AWS_REGION = 'us-east-1'
+        ECR_REGISTRY = '554408576406.dkr.ecr.us-east-1.amazonaws.com'
+        ECR_REPOSITORY = 'safeai-app'
     }
 
     stages {
@@ -98,6 +101,40 @@ stage('6. SonarQube Code Analysis') {
             }
         }
     }
+	
+	
+stage('8. Push Docker Image to AWS ECR') {
+    steps {
+        echo 'Authenticating with AWS ECR'
+
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'aws-ecr-credentials',
+                usernameVariable: 'AWS_ACCESS_KEY_ID',
+                passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+            )
+        ]) {
+            bat '''
+            aws ecr get-login-password --region %AWS_REGION% | "%DOCKER%" login --username AWS --password-stdin %ECR_REGISTRY%
+
+            if errorlevel 1 exit /b 1
+
+            echo Tagging Docker image
+
+            "%DOCKER%" tag safeai-app:%BUILD_NUMBER% %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
+
+            if errorlevel 1 exit /b 1
+
+            echo Pushing Docker image to AWS ECR
+
+            "%DOCKER%" push %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
+
+            if errorlevel 1 exit /b 1
+            '''
+        }
+    }
+}
+
 
     post {
         success {
