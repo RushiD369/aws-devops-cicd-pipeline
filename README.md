@@ -1,81 +1,104 @@
-﻿# SafeAI Assignment - Dockerized FastAPI Service
+# AWS DevOps CI/CD Pipeline
 
-A lightweight HTTP service built with **FastAPI** and **Uvicorn**, packaged with Docker and managed using Docker Compose.
+An end-to-end DevOps portfolio project that builds, tests, scans, packages, publishes, and deploys a containerized FastAPI application using Jenkins and AWS.
 
-This project demonstrates containerization, automated endpoint testing, Docker health checks, non-root container execution, and automatic container restart recovery.
+> **Project status:** The pipeline was successfully tested, including deployment to an Amazon EC2 instance and an HTTP health check. The AWS resources used for the demonstration have since been cleaned up to avoid ongoing charges. Follow the deployment guide to recreate the environment when needed.
 
-## Features
+## What this project demonstrates
 
-- FastAPI HTTP service with two endpoints.
-- Docker image built using `python:3.12-slim`.
-- Docker Compose deployment.
-- Container health check.
-- Automatic restart policy (`unless-stopped`).
-- Non-root container execution.
-- Automated tests using Pytest.
-- Localhost-only port binding.
+- Jenkins declarative CI/CD pipeline on a local Windows machine.
+- Docker image build and container-based application testing.
+- Automated Python tests and HTTP health verification.
+- Trivy image vulnerability scanning.
+- SonarQube code analysis and quality-gate wait.
+- Amazon ECR image publishing with a Jenkins build-number tag.
+- Terraform-managed AWS networking and EC2 infrastructure.
+- Remote deployment to EC2 over SSH.
+- EC2 instance-role authentication for pulling images from ECR.
+- Health verification after deployment.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Local Machine] --> B[Docker Compose]
-    B --> C[FastAPI Container]
-    C --> D[Uvicorn Server]
-    D --> E[GET /]
-    D --> F[GET /health]
-    G[Docker Health Check] --> F
-    H[Pytest Test Suite] --> E
-    H --> F
+    A[Developer pushes code to GitHub] --> B[Jenkins on Windows]
+    B --> C[Checkout and validation]
+    C --> D[Build Docker image]
+    D --> E[Trivy vulnerability scan]
+    E --> F[SonarQube analysis and quality gate]
+    F --> G[Run container and test health endpoint]
+    G --> H[Push tagged image to Amazon ECR]
+    H --> I[SSH to Amazon EC2]
+    I --> J[EC2 instance role authenticates to ECR]
+    J --> K[Pull image and replace application container]
+    K --> L[HTTP health check]
 ```
 
-## Technology Stack
+The pipeline is initiated from Jenkins. The repository contains a `Jenkinsfile`; do not describe this as an automatic GitHub webhook-triggered pipeline unless a webhook or SCM polling trigger is configured and verified.
 
-| Component | Technology |
+## Technology stack
+
+| Area | Technology |
 |---|---|
-| Application | Python |
-| API Framework | FastAPI |
-| ASGI Server | Uvicorn |
+| Application | Python, FastAPI, Uvicorn |
+| Source control | Git, GitHub |
+| CI/CD | Jenkins |
 | Containerization | Docker |
-| Container Management | Docker Compose |
-| Testing | Pytest |
-| API Test Client | HTTPX |
-| Base Image | Python 3.12 Slim |
+| Image registry | Amazon ECR |
+| Infrastructure as Code | Terraform |
+| Cloud compute/networking | AWS EC2, VPC, subnet, Internet Gateway, route table, security group |
+| Image security | Trivy |
+| Code quality | SonarQube |
+| Testing | Pytest, HTTP health check |
+| Deployment | SSH from Jenkins to EC2 |
 
-## Project Structure
+## Repository layout
 
 ```text
-SafeAI-Assignment/
+.
 ├── app/
 │   ├── __init__.py
 │   └── main.py
 ├── tests/
 │   └── test_service.py
-├── .dockerignore
-├── .gitignore
-├── compose.yaml
+├── terraform/
+│   ├── README.md
+│   ├── versions.tf
+│   ├── provider.tf
+│   ├── variables.tf
+│   ├── networking.tf
+│   ├── security.tf
+│   ├── compute.tf
+│   └── outputs.tf
+├── docs/
+│   ├── architecture.md
+│   ├── deployment-guide.md
+│   └── interview-questions.md
 ├── Dockerfile
-├── README.md
+├── compose.yaml
+├── Jenkinsfile
 ├── requirements.txt
-└── requirements-dev.txt
+├── requirements-dev.txt
+├── .dockerignore
+└── .gitignore
 ```
 
-## API Endpoints
+The Terraform filenames above are the recommended split for readability. Keep the filenames that actually exist in your working tree; update this tree if your implementation uses a different layout.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/` | Returns service information |
-| GET | `/health` | Returns application health status |
+## Run locally
 
-### Health endpoint
+Prerequisites: Docker Desktop with Linux containers and Docker Compose v2.
 
-Request:
+```powershell
+git clone https://github.com/RushiD369/aws-devops-cicd-pipeline.git
+cd aws-devops-cicd-pipeline
 
-```http
-GET /health
+docker compose up --build -d
+docker compose ps
+Invoke-RestMethod http://localhost:8000/health
 ```
 
-Response:
+Expected health response:
 
 ```json
 {
@@ -83,201 +106,65 @@ Response:
 }
 ```
 
-### Root endpoint
-
-Request:
-
-```http
-GET /
-```
-
-Response:
-
-```json
-{
-  "service": "safeai-assignment",
-  "message": "Service is running."
-}
-```
-
-## Prerequisites
-
-- Windows with Docker Desktop installed and running.
-- Docker Desktop configured for Linux containers.
-- Docker Compose v2 or later.
-- Python 3.12 or a compatible version for local testing.
-
-## Run the Application
-
-Clone the repository:
-
-```powershell
-git clone https://github.com/RushiD369/SafeAI-Assignment.git
-cd SafeAI-Assignment
-```
-
-Build and start the application:
-
-```powershell
-docker compose up --build -d
-```
-
-Check the container:
-
-```powershell
-docker compose ps
-```
-
-Expected status:
-
-```text
-Up (healthy)
-```
-
-The application is available at:
-
-- http://localhost:8000/
-- http://localhost:8000/health
-- http://localhost:8000/docs
-
-The service is bound to `127.0.0.1:8000`, so it is accessible only from the local machine by default.
-
-## Verify Application Health
-
-Run:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/health
-```
-
-Expected response:
-
-```text
-status
-------
-healthy
-```
-
-Inspect Docker health status:
-
-```powershell
-docker inspect safeai-assignment-api --format '{{.State.Status}} / {{.State.Health.Status}}'
-```
-
-Expected:
-
-```text
-running / healthy
-```
-
-## Run Automated Tests
-
-Create a Python virtual environment:
-
-```powershell
-py -3.14 -m venv .venv
-```
-
-Install development dependencies:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-```
-
-Execute tests:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-The test suite verifies:
-
-- Health endpoint returns HTTP 200 and the expected response.
-- Root endpoint returns HTTP 200 and the expected service information.
-
-## Container Restart Recovery
-
-The Compose configuration uses:
-
-```yaml
-restart: unless-stopped
-```
-
-This policy restarts the container when its main process exits, unless the container has been explicitly stopped.
-
-To verify restart recovery:
-
-```powershell
-$before = docker inspect safeai-assignment-api --format '{{.RestartCount}}'
-
-docker exec safeai-assignment-api sh -c 'kill -TERM 1'
-
-Start-Sleep -Seconds 5
-
-docker compose ps
-
-$after = docker inspect safeai-assignment-api --format '{{.RestartCount}}'
-
-"Restart count: $before -> $after"
-
-Invoke-RestMethod http://localhost:8000/health
-```
-
-Successful recovery is indicated by:
-
-- Container returns to running state.
-- Restart count increases.
-- Health check returns healthy.
-- API responds successfully.
-
-**Important:** Docker health checks report container health. They do not, by themselves, trigger a restart when a container becomes unhealthy. The restart policy responds to the main process exiting.
-
-## Stop the Application
+Stop the local application:
 
 ```powershell
 docker compose down
 ```
 
-## Security and Implementation Notes
+Run Python tests (after installing development dependencies):
 
-- The container runs as a non-root user with UID/GID `10001`.
-- The Docker health check uses Python's standard library.
-- No database or cloud account is required.
-- Runtime dependencies are pinned in `requirements.txt`.
-- Pytest and HTTPX are development dependencies only.
-- `.dockerignore` excludes local virtual environments, Python caches and temporary files.
-- `.gitignore` excludes local-only files, environment variables, caches and temporary files.
-- The application port is bound to localhost rather than all network interfaces.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -v
+```
 
-## Verification Record
+## Jenkins pipeline stages
 
-Verification performed on **14 December 2026**.
+1. **Checkout** — retrieves source from GitHub.
+2. **Validate Project** — checks required project files and inputs.
+3. **Git Information** — records commit/build metadata.
+4. **Docker Build** — builds the application image.
+5. **Trivy Security Scan** — reports HIGH and CRITICAL findings.
+6. **SonarQube Code Analysis** — submits source for static analysis and waits for the configured quality gate.
+7. **Run Docker Container** — starts a temporary CI test container.
+8. **Application Health Test** — calls the `/health` endpoint.
+9. **Push Docker Image to AWS ECR** — publishes an image tagged with the Jenkins build number.
+10. **Deploy to AWS EC2** — connects over SSH, pulls the matching ECR tag, replaces the application container, and checks its health endpoint.
 
-| Verification | Result |
-|---|---|
-| Python automated tests | 2 passed |
-| Health endpoint test | Passed |
-| Root endpoint test | Passed |
-| Docker container status | Running |
-| Docker health check | Healthy |
-| Live `/health` request | Passed |
-| Container restart recovery | Verified |
-| Restart count after recovery | 1 |
+**Security-scan behavior:** Trivy is configured with `--severity HIGH,CRITICAL --exit-code 0`. It reports findings but does not fail the pipeline solely because findings exist. Do not claim that this is a blocking security gate.
 
-The test run reported one `StarletteDeprecationWarning` concerning the use of HTTPX with `starlette.testclient`. Both tests passed; dependency compatibility should be reviewed in a future update.
+## Infrastructure and deployment documentation
 
-## Future Improvements
+- [Architecture](docs/architecture.md)
+- [Deployment guide](docs/deployment-guide.md)
+- [Terraform guide](terraform/README.md)
+- [Interview questions and project walkthrough](docs/interview-questions.md)
 
-- Add CI/CD automation using GitHub Actions.
-- Add structured application logging.
-- Add more API and integration tests.
-- Add metrics and monitoring with Prometheus and Grafana.
-- Add automated security and dependency scanning.
-- Automatic CI trigger test
+## Important implementation notes and honest limitations
 
----
+- Jenkins runs on a local Windows machine; it is not a highly available Jenkins controller.
+- The demonstration deploys to one EC2 instance and runs one application container.
+- The deployment uses HTTP on port 80; HTTPS/TLS termination is not implemented.
+- The current deployment replaces the existing container before the new health check. An automatic rollback mechanism is not implemented.
+- Trivy reports HIGH/CRITICAL findings but does not block the build with the current exit-code setting.
+- This project does not currently implement Kubernetes, Helm, blue/green deployment, canary deployment, autoscaling, or multi-AZ application hosting.
+- AWS resources were destroyed after testing to avoid ongoing cloud charges. Recreate them only when you need a live demonstration and monitor billing.
 
-**Author:** Rushikesh Deore
+## AWS cleanup
 
-**Project:** SafeAI DevOps Assignment
+After a demonstration, remove resources created for this project. From the Terraform directory:
 
+```powershell
+terraform state list
+terraform plan -destroy
+terraform destroy
+```
+
+Then verify the ECR repository and any manually created IAM role/instance profile have been removed. Do not delete shared IAM users, keys, or unrelated lab resources. See [deployment guide](docs/deployment-guide.md#cleanup-and-cost-control).
+
+## Author
+
+**Rushikesh Deore**  
+DevOps / Cloud Engineering Portfolio Project
