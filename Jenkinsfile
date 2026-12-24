@@ -2,17 +2,20 @@
 pipeline {
     agent any
 
-        triggers {
+    triggers {
         pollSCM('H/2 * * * *')
     }
-	
+
     options {
         timestamps()
         disableConcurrentBuilds()
     }
 
-    stages {
+    environment {
+        DOCKER = 'C:\\Users\\hp\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+    }
 
+    stages {
         stage('1. Checkout') {
             steps {
                 echo 'Checking out source code from GitHub'
@@ -23,17 +26,9 @@ pipeline {
         stage('2. Validate Project') {
             steps {
                 bat '''
-                if not exist app\\main.py (
-                    echo Application entry point missing
-                    exit /b 1
-                )
-
-                if not exist Dockerfile (
-                    echo Dockerfile missing
-                    exit /b 1
-                )
-
-                echo Project structure verified successfully
+                if not exist app\\main.py exit /b 1
+                if not exist Dockerfile exit /b 1
+                echo Project structure verified
                 '''
             }
         }
@@ -41,29 +36,46 @@ pipeline {
         stage('3. Git Information') {
             steps {
                 bat 'git log -1 --oneline'
-                bat 'git status --short'
             }
         }
 
-        stage('4. Pipeline Verification') {
+        stage('4. Docker Build') {
             steps {
-                echo 'GitHub source integration successful'
-                echo 'Ready for Docker build and testing'
+                echo 'Building Docker image'
+                bat '"%DOCKER%" build -t safeai-app:%BUILD_NUMBER% .'
+            }
+        }
+
+        stage('5. Run Docker Container') {
+            steps {
+                echo 'Starting application container'
+                bat '''
+                "%DOCKER%" rm -f safeai-ci-%BUILD_NUMBER% 2>NUL
+                "%DOCKER%" run -d --name safeai-ci-%BUILD_NUMBER% -p 18000:8000 safeai-app:%BUILD_NUMBER%
+                '''
+            }
+        }
+
+        stage('6. Application Health Test') {
+            steps {
+                echo 'Testing application health endpoint'
+                bat '''
+                powershell -NoProfile -Command "Start-Sleep -Seconds 5; $r = Invoke-RestMethod -Uri 'http://localhost:18000/health' -TimeoutSec 15; if ($r.status -ne 'healthy') { throw 'Health check failed' }; Write-Host 'Application health check passed'"
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'GitHub CI pipeline completed successfully'
+            echo 'Docker build and application health test successful!'
         }
-
         failure {
-            echo 'Pipeline failed. Check console output'
+            echo 'Pipeline failed. Check Jenkins console output.'
         }
-
         always {
-            echo 'Pipeline execution finished'
+            bat '"%DOCKER%" rm -f safeai-ci-%BUILD_NUMBER% 2>NUL || exit /b 0'
+            echo 'Test container cleanup completed'
         }
     }
 }
