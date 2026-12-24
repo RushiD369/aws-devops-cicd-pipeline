@@ -13,12 +13,13 @@ pipeline {
 
     environment {
         DOCKER = 'C:\\Users\\hp\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
-		AWS_REGION = 'us-east-1'
+        AWS_REGION = 'us-east-1'
         ECR_REGISTRY = '554408576406.dkr.ecr.us-east-1.amazonaws.com'
         ECR_REPOSITORY = 'safeai-app'
     }
 
     stages {
+
         stage('1. Checkout') {
             steps {
                 echo 'Checking out source code from GitHub'
@@ -48,43 +49,40 @@ pipeline {
                 bat '"%DOCKER%" build -t safeai-app:%BUILD_NUMBER% .'
             }
         }
-		
-		stage('5. Trivy Security Scan') {
-    steps {
-        echo 'Scanning Docker image for vulnerabilities'
-        bat '"C:\\trivy\\trivy.exe" image --severity HIGH,CRITICAL --exit-code 0 safeai-app:%BUILD_NUMBER%'
-    }
-}
 
-        
-
-stage('6. SonarQube Code Analysis') {
-    steps {
-        echo 'Starting SonarQube code analysis'
-
-        script {
-            def scannerHome = tool 'SonarScanner'
-
-            withSonarQubeEnv('SonarQube-Local') {
-                bat """
-                "${scannerHome}\\bin\\sonar-scanner.bat" ^
-                -Dsonar.projectKey=safeai-assignment ^
-                -Dsonar.projectName=SafeAI-Assignment ^
-                -Dsonar.sources=app ^
-                -Dsonar.sourceEncoding=UTF-8 ^
-                -Dsonar.qualitygate.wait=true ^
-                -Dsonar.qualitygate.timeout=300
-                """
+        stage('5. Trivy Security Scan') {
+            steps {
+                echo 'Scanning Docker image for vulnerabilities'
+                bat '"C:\\trivy\\trivy.exe" image --severity HIGH,CRITICAL --exit-code 0 safeai-app:%BUILD_NUMBER%'
             }
         }
-    }
-}
 
+        stage('6. SonarQube Code Analysis') {
+            steps {
+                echo 'Starting SonarQube code analysis'
 
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube-Local') {
+                        bat """
+                        "${scannerHome}\\bin\\sonar-scanner.bat" ^
+                        -Dsonar.projectKey=safeai-assignment ^
+                        -Dsonar.projectName=SafeAI-Assignment ^
+                        -Dsonar.sources=app ^
+                        -Dsonar.sourceEncoding=UTF-8 ^
+                        -Dsonar.qualitygate.wait=true ^
+                        -Dsonar.qualitygate.timeout=300
+                        """
+                    }
+                }
+            }
+        }
 
         stage('7. Run Docker Container') {
             steps {
                 echo 'Starting application container'
+
                 bat '''
                 "%DOCKER%" rm -f safeai-ci-%BUILD_NUMBER% 2>NUL
                 "%DOCKER%" run -d --name safeai-ci-%BUILD_NUMBER% -p 18000:8000 safeai-app:%BUILD_NUMBER%
@@ -95,54 +93,51 @@ stage('6. SonarQube Code Analysis') {
         stage('8. Application Health Test') {
             steps {
                 echo 'Testing application health endpoint'
+
                 bat '''
                 powershell -NoProfile -Command "Start-Sleep -Seconds 5; $r = Invoke-RestMethod -Uri 'http://localhost:18000/health' -TimeoutSec 15; if ($r.status -ne 'healthy') { throw 'Health check failed' }; Write-Host 'Application health check passed'"
                 '''
             }
         }
-    }
-	
-	
-stage('8. Push Docker Image to AWS ECR') {
-    steps {
-        echo 'Authenticating with AWS ECR'
 
-        withCredentials([
-            usernamePassword(
-                credentialsId: 'aws-ecr-credentials',
-                usernameVariable: 'AWS_ACCESS_KEY_ID',
-                passwordVariable: 'AWS_SECRET_ACCESS_KEY'
-            )
-        ]) {
-            bat '''
-            aws ecr get-login-password --region %AWS_REGION% | "%DOCKER%" login --username AWS --password-stdin %ECR_REGISTRY%
+        stage('9. Push Docker Image to AWS ECR') {
+            steps {
+                echo 'Authenticating with AWS ECR'
 
-            if errorlevel 1 exit /b 1
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'aws-ecr-credentials',
+                        usernameVariable: 'AWS_ACCESS_KEY_ID',
+                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
+                    )
+                ]) {
+                    bat '''
+                    aws ecr get-login-password --region %AWS_REGION% | "%DOCKER%" login --username AWS --password-stdin %ECR_REGISTRY%
 
-            echo Tagging Docker image
+                    if errorlevel 1 exit /b 1
 
-            "%DOCKER%" tag safeai-app:%BUILD_NUMBER% %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
+                    "%DOCKER%" tag safeai-app:%BUILD_NUMBER% %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
 
-            if errorlevel 1 exit /b 1
+                    if errorlevel 1 exit /b 1
 
-            echo Pushing Docker image to AWS ECR
+                    "%DOCKER%" push %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
 
-            "%DOCKER%" push %ECR_REGISTRY%/%ECR_REPOSITORY%:%BUILD_NUMBER%
-
-            if errorlevel 1 exit /b 1
-            '''
+                    if errorlevel 1 exit /b 1
+                    '''
+                }
+            }
         }
     }
-}
-
 
     post {
         success {
-            echo 'Docker build and application health test successful!'
+            echo 'BUILD SUCCESSFUL - Docker image published to AWS ECR!'
         }
+
         failure {
-            echo 'Pipeline failed. Check Jenkins console output.'
+            echo 'BUILD FAILED - Check Jenkins console output.'
         }
+
         always {
             bat '"%DOCKER%" rm -f safeai-ci-%BUILD_NUMBER% 2>NUL || exit /b 0'
             echo 'Test container cleanup completed'
