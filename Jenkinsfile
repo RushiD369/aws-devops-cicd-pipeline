@@ -155,6 +155,7 @@ stage('10. Deploy to AWS EC2') {
 
             "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -o StrictHostKeyChecking=accept-new -i "%SSH_KEY%" %SSH_USER%@%EC2_HOST% "aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 554408576406.dkr.ecr.us-east-1.amazonaws.com && docker pull 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && (docker rm -f safeai-app || true) && docker run -d --name safeai-app --restart unless-stopped -p 80:8000 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && sleep 5 && curl -fsS http://localhost/health"
             '''
+			}
         }
     }
 }
