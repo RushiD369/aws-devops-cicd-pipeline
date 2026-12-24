@@ -54,6 +54,7 @@ pipeline {
 }
 
         
+
 stage('6. SonarQube Code Analysis') {
     steps {
         echo 'Starting SonarQube code analysis'
@@ -67,12 +68,15 @@ stage('6. SonarQube Code Analysis') {
                 -Dsonar.projectKey=safeai-assignment ^
                 -Dsonar.projectName=SafeAI-Assignment ^
                 -Dsonar.sources=app ^
-                -Dsonar.sourceEncoding=UTF-8
+                -Dsonar.sourceEncoding=UTF-8 ^
+                -Dsonar.qualitygate.wait=true ^
+                -Dsonar.qualitygate.timeout=300
                 """
             }
         }
     }
 }
+
 
 
         stage('7. Run Docker Container') {
