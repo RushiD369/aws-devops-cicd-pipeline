@@ -53,7 +53,29 @@ pipeline {
     }
 }
 
-        stage('6. Run Docker Container') {
+        
+stage('6. SonarQube Code Analysis') {
+    steps {
+        echo 'Starting SonarQube code analysis'
+
+        script {
+            def scannerHome = tool 'SonarScanner'
+
+            withSonarQubeEnv('SonarQube-Local') {
+                bat """
+                "${scannerHome}\\bin\\sonar-scanner.bat" ^
+                -Dsonar.projectKey=safeai-assignment ^
+                -Dsonar.projectName=SafeAI-Assignment ^
+                -Dsonar.sources=app ^
+                -Dsonar.sourceEncoding=UTF-8
+                """
+            }
+        }
+    }
+}
+
+
+        stage('7. Run Docker Container') {
             steps {
                 echo 'Starting application container'
                 bat '''
@@ -63,7 +85,7 @@ pipeline {
             }
         }
 
-        stage('7. Application Health Test') {
+        stage('8. Application Health Test') {
             steps {
                 echo 'Testing application health endpoint'
                 bat '''
