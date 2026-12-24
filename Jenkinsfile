@@ -45,8 +45,15 @@ pipeline {
                 bat '"%DOCKER%" build -t safeai-app:%BUILD_NUMBER% .'
             }
         }
+		
+		stage('5. Trivy Security Scan') {
+    steps {
+        echo 'Scanning Docker image for vulnerabilities'
+        bat '"C:\\trivy\\trivy.exe" image --severity HIGH,CRITICAL --exit-code 0 safeai-app:%BUILD_NUMBER%'
+    }
+}
 
-        stage('5. Run Docker Container') {
+        stage('6. Run Docker Container') {
             steps {
                 echo 'Starting application container'
                 bat '''
@@ -56,7 +63,7 @@ pipeline {
             }
         }
 
-        stage('6. Application Health Test') {
+        stage('7. Application Health Test') {
             steps {
                 echo 'Testing application health endpoint'
                 bat '''
