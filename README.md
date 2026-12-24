@@ -273,6 +273,7 @@ The test run reported one `StarletteDeprecationWarning` concerning the use of HT
 - Add more API and integration tests.
 - Add metrics and monitoring with Prometheus and Grafana.
 - Add automated security and dependency scanning.
+- Automatic CI trigger test
 
 ---
 
