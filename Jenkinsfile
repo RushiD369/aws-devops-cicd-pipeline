@@ -1,4 +1,4 @@
-
+```groovy
 pipeline {
     agent any
 
@@ -16,6 +16,7 @@ pipeline {
         AWS_REGION = 'us-east-1'
         ECR_REGISTRY = '554408576406.dkr.ecr.us-east-1.amazonaws.com'
         ECR_REPOSITORY = 'safeai-app'
+        EC2_HOST = '54.234.56.158'
     }
 
     stages {
@@ -127,32 +128,29 @@ pipeline {
                 }
             }
         }
-    }
-	
-	stage('10.Deploy to AWS EC2') {
-    steps {
-        echo 'Deploying SafeAI application to AWS EC2'
 
-        withCredentials([
-            sshUserPrivateKey(
-                credentialsId: 'ec2-ssh-key',
-                keyFileVariable: 'SSH_KEY',
-                usernameVariable: 'SSH_USER'
-            )
-        ]) {
-            bat """
-            "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -o StrictHostKeyChecking=accept-new -i "%SSH_KEY%" %SSH_USER%@54.234.56.158 "aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 554408576406.dkr.ecr.us-east-1.amazonaws.com && docker pull 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && (docker rm -f safeai-app || true) && docker run -d --name safeai-app --restart unless-stopped -p 80:8000 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && sleep 5 && curl -fsS http://localhost/health"
-            """
-			}
+        stage('10. Deploy to AWS EC2') {
+            steps {
+                echo 'Deploying application to EC2'
+
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'SSH_KEY',
+                        usernameVariable: 'SSH_USER'
+                    )
+                ]) {
+                    bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" -o StrictHostKeyChecking=accept-new -i "%SSH_KEY%" %SSH_USER%@%EC2_HOST% "aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 554408576406.dkr.ecr.us-east-1.amazonaws.com && docker pull 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && (docker rm -f safeai-app || true) && docker run -d --name safeai-app --restart unless-stopped -p 80:8000 554408576406.dkr.ecr.us-east-1.amazonaws.com/safeai-app:%BUILD_NUMBER% && sleep 5 && curl -fsS http://localhost/health"
+                    '''
+                }
+            }
         }
     }
-}
-
-
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL - Docker image published to AWS ECR!'
+            echo 'BUILD SUCCESSFUL - Application deployed to AWS EC2!'
         }
 
         failure {
@@ -165,3 +163,4 @@ pipeline {
         }
     }
 }
+```
