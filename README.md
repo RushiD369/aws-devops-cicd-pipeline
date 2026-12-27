@@ -54,36 +54,45 @@ The pipeline is initiated from Jenkins. The repository contains a `Jenkinsfile`;
 
 ## Repository layout
 
-```text
-.
+
+aws-devops-cicd-pipeline/
+│
 ├── app/
 │   ├── __init__.py
 │   └── main.py
-├── tests/
-│   └── test_service.py
-├── terraform/
-│   ├── README.md
-│   ├── versions.tf
-│   ├── provider.tf
-│   ├── variables.tf
-│   ├── networking.tf
-│   ├── security.tf
-│   ├── compute.tf
-│   └── outputs.tf
+│
 ├── docs/
 │   ├── architecture.md
 │   ├── deployment-guide.md
-│   └── interview-questions.md
-├── Dockerfile
+│   ├── interview-questions.md
+│   └── screenshots/
+│       ├── application-health-check.png
+│       ├── console-output-view.png
+│       ├── ec2-deployment.png
+│       ├── jenkins-stage-view.png
+│       ├── sonarqube-analysis.png
+│       └── trivy-security-scan.png
+│
+├── terraform/
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   ├── README.md
+│   ├── .terraform.lock.hcl
+│   └── .gitignore
+│
+├── tests/
+│   └── test_service.py
+│
+├── .dockerignore
+├── .gitignore
 ├── compose.yaml
+├── Dockerfile
 ├── Jenkinsfile
 ├── requirements.txt
 ├── requirements-dev.txt
-├── .dockerignore
-└── .gitignore
-```
+└── README.md
 
-The Terraform filenames above are the recommended split for readability. Keep the filenames that actually exist in your working tree; update this tree if your implementation uses a different layout.
 
 ## Run locally
 
@@ -135,6 +144,26 @@ py -m venv .venv
 
 **Security-scan behavior:** Trivy is configured with `--severity HIGH,CRITICAL --exit-code 0`. It reports findings but does not fail the pipeline solely because findings exist. Do not claim that this is a blocking security gate.
 
+## Pipeline Execution Evidence
+
+The following screenshots demonstrate the CI/CD pipeline execution and application deployment.
+
+### 1. Jenkins Pipeline Stage View
+![Jenkins Pipeline Stage View](docs/screenshots/jenkins-stage-view.png)
+
+### 2. Jenkins Build Console Output
+![Jenkins Console Output](docs/screenshots/console-output-view.png)
+
+### 3. Trivy Container Security Scan
+![Trivy Security Scan](docs/screenshots/trivy-security-scan.png)
+
+### 4. SonarQube Code Analysis
+![SonarQube Analysis](docs/screenshots/sonarqube-analysis.png)
+
+### 5. AWS EC2 Deployment
+![AWS EC2 Deployment](docs/screenshots/ec2-deployment.png)
+
+### 6. Application Health Check
 ## Infrastructure and deployment documentation
 
 - [Architecture](docs/architecture.md)
