@@ -26,3 +26,19 @@ Thumbs.db
 # Coverage
 .coverage
 htmlcov/
+
+# Sensitive credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials.json
+secrets.json
+
+# Terraform sensitive files
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform/
