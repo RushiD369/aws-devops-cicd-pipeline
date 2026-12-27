@@ -164,6 +164,8 @@ The following screenshots demonstrate the CI/CD pipeline execution and applicati
 ![AWS EC2 Deployment](docs/screenshots/ec2-deployment.png)
 
 ### 6. Application Health Check
+![Application Health Check](docs/screenshots/application-health-check.png)
+
 ## Infrastructure and deployment documentation
 
 - [Architecture](docs/architecture.md)
