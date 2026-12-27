@@ -54,7 +54,7 @@ The pipeline is initiated from Jenkins. The repository contains a `Jenkinsfile`;
 
 ## Repository layout
 
-
+```text
 aws-devops-cicd-pipeline/
 │
 ├── app/
@@ -92,6 +92,7 @@ aws-devops-cicd-pipeline/
 ├── requirements.txt
 ├── requirements-dev.txt
 └── README.md
+```
 
 
 ## Run locally
@@ -165,6 +166,7 @@ The following screenshots demonstrate the CI/CD pipeline execution and applicati
 
 ### 6. Application Health Check
 ![Application Health Check](docs/screenshots/application-health-check.png)
+
 
 ## Infrastructure and deployment documentation
 
